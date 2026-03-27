@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovaStar Games — Support Bot</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #7c3aed;
+    --primary-dark: #6d28d9;
+    --primary-light: #a78bfa;
+    --accent: #06d6a0;
+    --bg-dark: #0f0f1a;
+    --bg-card: #1a1a2e;
+    --bg-chat: #12121f;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --bot-bubble: #1e1e35;
+    --user-bubble: #7c3aed;
+    --border: #2d2d4a;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 20% 50%, rgba(124,58,237,0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(6,214,160,0.06) 0%, transparent 50%),
+                radial-gradient(circle at 60% 80%, rgba(124,58,237,0.05) 0%, transparent 50%);
+    animation: bgShift 20s ease-in-out infinite;
+    z-index: 0;
+  }
+  @keyframes bgShift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-3%, 2%); }
+  }
+
+  .chat-container {
+    position: relative;
+    z-index: 1;
+    width: 420px;
+    height: 680px;
+    background: var(--bg-card);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.5), 0 0 40px rgba(124,58,237,0.1);
+  }
+
+  /* Header */
+  .chat-header {
+    background: linear-gradient(135deg, var(--primary-dark), #4c1d95);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .chat-header .avatar {
+    width: 42px; height: 42px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+  .chat-header .info h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .chat-header .info span {
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chat-header .info span::before {
+    content: '';
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Messages area */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--bg-chat);
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 5px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Message bubbles */
+  .message {
+    max-width: 82%;
+    padding: 11px 15px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    animation: msgIn 0.3s ease-out;
+    word-wrap: break-word;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.bot {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+    color: var(--text);
+  }
+  .message.user {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border-bottom-right-radius: 4px;
+    align-self: flex-end;
+    color: #fff;
+  }
+  .message .label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    color: var(--primary-light);
+  }
+  .message.user .label { color: rgba(255,255,255,0.7); }
+  .message strong { color: var(--accent); font-weight: 600; }
+  .message em { color: var(--primary-light); font-style: normal; }
+  .message .item-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 6px 0;
+  }
+  .message .item-card .item-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #fff;
+  }
+  .message .item-card .item-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .message .item-card .item-meta {
+    font-size: 11px;
+    color: var(--accent);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .message .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 8px 0;
+  }
+
+  /* Typing indicator */
+  .typing {
+    display: flex;
+    gap: 4px;
+    padding: 12px 16px;
+    align-self: flex-start;
+  }
+  .typing span {
+    width: 7px; height: 7px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: typeDot 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typeDot {
+    0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
+    30% { opacity: 1; transform: scale(1.1); }
+  }
+
+  /* Quick reply buttons */
+  .quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 0 6px;
+    animation: msgIn 0.3s ease-out;
+  }
+  .quick-replies button {
+    background: rgba(124,58,237,0.12);
+    border: 1px solid rgba(124,58,237,0.3);
+    color: var(--primary-light);
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quick-replies button:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    transform: translateY(-1px);
+  }
+
+  /* Input area */
+  .chat-input-area {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .chat-input-area input {
+    flex: 1;
+    background: var(--bg-chat);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 16px;
+    color: var(--text);
+    font-size: 13.5px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input-area input::placeholder { color: var(--text-muted); }
+  .chat-input-area input:focus { border-color: var(--primary); }
+  .chat-input-area button {
+    width: 42px; height: 42px;
+    background: var(--primary);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .chat-input-area button:hover { background: var(--primary-dark); }
+  .chat-input-area button:active { transform: scale(0.95); }
+
+  /* Order summary */
+  .order-summary {
+    background: rgba(6,214,160,0.08);
+    border: 1px solid rgba(6,214,160,0.2);
+    border-radius: 10px;
+    padding: 10px 13px;
+    margin: 6px 0;
+  }
+  .order-summary .order-title {
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .order-summary .order-item {
+    font-size: 12.5px;
+    color: var(--text);
+    padding: 2px 0;
+  }
+
+  @media (max-width: 460px) {
+    .chat-container { width: 100%; height: 100vh; border-radius: 0; border: none; }
+  }
+</style>
+</head>
+<body>
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="avatar">🎮</div>
+    <div class="info">
+      <h2>NovaStar Games Support</h2>
+      <span>Online — ready to help</span>
+    </div>
+  </div>
+  <div class="chat-messages" id="messages"></div>
+  <div class="chat-input-area">
+    <input type="text" id="userInput" placeholder="Type your message..." autocomplete="off" />
+    <button onclick="handleSend()" title="Send">➤</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  KNOWLEDGE BASE  (structured data the bot "knows")
+// ============================================================
+const KB = {
+  studio: {
+    name: "NovaStar Games",
+    founded: "2021",
+    location: "Moscow, Russia (Remote-first team across 4 countries)",
+    employees: "45 team members",
+    mission: "Creating engaging mobile games that bring people together.",
+    email: "support@novastargames.com",
+    website: "www.novastargames.com",
+    social: { telegram: "@NovaStarGames", discord: "discord.gg/novastar", twitter: "@NovaStarHQ" },
+    hours: "Support is available Monday–Friday, 10:00–19:00 MSK. The bot is available 24/7."
+  },
+  games: [
+    {
+      id: "galactic_rush",
+      title: "Galactic Rush",
+      genre: "Sci-fi Endless Runner",
+      description: "Race through procedurally generated alien worlds, dodge obstacles, and collect cosmic crystals. Features daily challenges and global leaderboards.",
+      platforms: "iOS & Android",
+      version: "2.4.1",
+      size: "185 MB",
+      rating: "4.6 ★ (12K+ reviews)",
+      price: "Free-to-play with optional cosmetics",
+      release: "March 2023"
+    },
+    {
+      id: "puzzle_realms",
+      title: "Puzzle Realms",
+      genre: "Fantasy Match-3 Puzzle",
+      description: "Solve magical puzzles to restore enchanted kingdoms. Over 500 hand-crafted levels with a story-driven campaign and weekly events.",
+      platforms: "iOS & Android",
+      version: "3.1.0",
+      size: "210 MB",
+      rating: "4.8 ★ (28K+ reviews)",
+      price: "Free-to-play with season pass",
+      release: "August 2022"
+    },
+    {
+      id: "tower_clash",
+      title: "Tower Clash: Kingdoms",
+      genre: "Strategy / Tower Defense",
+      description: "Build, upgrade, and defend your kingdom in real-time PvP and cooperative raids. 40+ unique towers and 8 hero classes.",
+      platforms: "iOS, Android & PC (cross-play)",
+      version: "1.8.5",
+      size: "340 MB",
+      rating: "4.5 ★ (9K+ reviews)",
+      price: "Free-to-play with battle pass",
+      release: "January 2024"
+    }
+  ],
+  faq: [
+    { q: "How do I recover my account?", a: "Go to Settings → Account → Recovery. If you linked your email or social account, tap \"Recover via Email\" or \"Recover via Google/Apple\". If you have your Player ID (found in old screenshots or receipts), email us at support@novastargames.com with the subject \"Account Recovery\" and we'll help." },
+    { q: "How do I get a refund?", a: "Purchases are processed by Apple App Store or Google Play. To request a refund, visit the respective store's refund page. If you believe there was an error on our end (e.g., items not delivered), contact support@novastargames.com with your receipt and Player ID." },
+    { q: "The game keeps crashing. What do I do?", a: "Try these steps: 1) Restart your device. 2) Update the game to the latest version. 3) Clear the game cache (Settings → Storage → Clear Cache). 4) Make sure you have at least 500 MB free storage. If the issue persists, send us a bug report (see Bug Report below)." },
+    { q: "Are there any promo codes?", a: "We share promo codes on our official Telegram channel (@NovaStarGames) and Discord (discord.gg/novastar). Follow us to never miss a code! Codes are usually time-limited and valid once per account." },
+    { q: "Do your games support controllers?", a: "Tower Clash: Kingdoms supports Bluetooth controllers on Android and MFi controllers on iOS. Galactic Rush has experimental controller support in Settings → Controls. Puzzle Realms is touch-only." },
+    { q: "Is my data safe?", a: "We take privacy seriously. We only collect data necessary to run the game (progress, anonymous analytics). We never sell personal data. Read our full Privacy Policy at novastargames.com/privacy." },
+    { q: "When is the next update?", a: "We release updates every 2–4 weeks. Check our social channels for sneak peeks and patch notes. You can also enable auto-updates in your app store settings." }
+  ],
+  knownBugs: [
+    "Galactic Rush v2.4.1: Some users experience a brief freeze at level transitions on older devices. Fix incoming in v2.4.2.",
+    "Puzzle Realms v3.1.0: Season pass rewards may display incorrectly after timezone change. Workaround: restart the app.",
+    "Tower Clash v1.8.5: Rare issue with PvP matchmaking queue during peak hours. Under investigation."
+  ]
+};
+
+// ============================================================
+//  STATE
+// ============================================================
+let state = {
+  context: "main",       // current flow: main, games, game_detail, faq, bug_report, contact, order
+  selectedGame: null,
+  bugReport: { step: 0, game: "", description: "", device: "" },
+  history: []
+};
+
+const msgContainer = document.getElementById("messages");
+const userInput = document.getElementById("userInput");
+
+userInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleSend(); });
+
+// ============================================================
+//  RENDERING HELPERS
+// ============================================================
+function addMessage(text, sender = "bot", html = false) {
+  const div = document.createElement("div");
+  div.className = `message ${sender}`;
+  const label = document.createElement("div");
+  label.className = "label";
+  label.textContent = sender === "bot" ? "NovaStar Bot" : "You";
+  div.appendChild(label);
+  const body = document.createElement("div");
+  if (html) body.innerHTML = text; else body.textContent = text;
+  div.appendChild(body);
+  msgContainer.appendChild(div);
+  scrollDown();
+}
+
+function addButtons(options) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "quick-replies";
+  options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.textContent = opt.label;
+    btn.addEventListener("click", () => {
+      // remove all quick reply groups
+      document.querySelectorAll(".quick-replies").forEach(el => el.remove());
+      addMessage(opt.label, "user");
+      setTimeout(() => opt.action(), 300);
+    });
+    wrapper.appendChild(btn);
+  });
+  msgContainer.appendChild(wrapper);
+  scrollDown();
+}
+
+function showTyping() {
+  const div = document.createElement("div");
+  div.className = "typing";
+  div.id = "typing";
+  div.innerHTML = "<span></span><span></span><span></span>";
+  msgContainer.appendChild(div);
+  scrollDown();
+}
+
+function hideTyping() {
+  const el = document.getElementById("typing");
+  if (el) el.remove();
+}
+
+function scrollDown() {
+  setTimeout(() => { msgContainer.scrollTop = msgContainer.scrollHeight; }, 50);
+}
+
+function botSay(text, html = false) {
+  return new Promise(resolve => {
+    showTyping();
+    const delay = Math.min(600 + text.length * 4, 1800);
+    setTimeout(() => { hideTyping(); addMessage(text, "bot", html); resolve(); }, delay);
+  });
+}
+
+// ============================================================
+//  FLOWS
+// ============================================================
+
+// --- GREETING ---
+async function greet() {
+  await botSay(`Hey there! 🎮 Welcome to <strong>NovaStar Games</strong> support!`, true);
+  await botSay(`I'm your virtual assistant. I can help you with our games, answer questions, take bug reports, or connect you with our team.`);
+  showMainMenu();
+}
+
+function showMainMenu() {
+  state.context = "main";
+  addButtons([
+    { label: "🎮 Our Games",    action: showGames },
+    { label: "❓ FAQ",           action: showFAQList },
+    { label: "🐛 Report a Bug", action: startBugReport },
+    { label: "📞 Contact Us",   action: showContact },
+    { label: "📋 Known Issues", action: showKnownBugs }
+  ]);
+}
+
+// --- GAMES ---
+async function showGames() {
+  state.context = "games";
+  let html = "Here are our current titles:";
+  msgContainer.appendChild(Object.assign(document.createElement("div"), {className:"message bot", innerHTML: `<div class="label">NovaStar Bot</div>${html}`}));
+  for (const g of KB.games) {
+    const card = `
+      <div class="item-card">
+        <div class="item-title">${g.title}</div>
+        <div class="item-desc">${g.genre} · ${g.platforms}</div>
+        <div class="item-meta">${g.rating} · ${g.price}</div>
+      </div>`;
+    msgContainer.appendChild(Object.assign(document.createElement("div"), {className:"message bot", innerHTML: `${card}`, style: "animation: msgIn 0.3s ease-out"}));
+    scrollDown();
+  }
+  await botSay("Tap a game to learn more, or go back to the main menu.");
+  addButtons([
+    ...KB.games.map(g => ({ label: g.title, action: () => showGameDetail(g.id) })),
+    { label: "← Main Menu", action: () => { showMainMenu(); } }
+  ]);
+}
+
+async function showGameDetail(id) {
+  const g = KB.games.find(x => x.id === id);
+  state.context = "game_detail";
+  state.selectedGame = g;
+  const html = `
+    <div class="item-card">
+      <div class="item-title">${g.title}</div>
+      <div class="item-desc">${g.description}</div>
+      <hr class="divider">
+      <div class="item-meta">
+        Genre: ${g.genre}<br>
+        Platforms: ${g.platforms}<br>
+        Version: ${g.version} · Size: ${g.size}<br>
+        Rating: ${g.rating}<br>
+        Released: ${g.release}
+      </div>
+    </div>`;
+  await botSay(html, true);
+  addButtons([
+    { label: "🐛 Report Bug for This Game", action: () => { state.bugReport.game = g.title; state.bugReport.step = 1; bugStep1(); } },
+    { label: "← All Games", action: showGames },
+    { label: "← Main Menu", action: showMainMenu }
+  ]);
+}
+
+// --- FAQ ---
+async function showFAQList() {
+  state.context = "faq";
+  await botSay("Here are common questions. Tap one, or type your own question!");
+  addButtons([
+    ...KB.faq.slice(0, 5).map((f, i) => ({ label: f.q, action: () => answerFAQ(i) })),
+    { label: "← Main Menu", action: showMainMenu }
+  ]);
+}
+
+async function answerFAQ(index) {
+  const f = KB.faq[index];
+  await botSay(`<strong>${f.q}</strong><hr class="divider">${f.a}`, true);
+  await botSay("Anything else I can help with?");
+  addButtons([
+    { label: "More FAQ", action: showFAQList },
+    { label: "← Main Menu", action: showMainMenu }
+  ]);
+}
+
+// --- BUG REPORT ---
+async function startBugReport() {
+  state.context = "bug_report";
+  state.bugReport = { step: 0, game: "", description: "", device: "" };
+  await botSay("I'll help you submit a bug report. First, which game is the issue in?");
+  addButtons([
+    ...KB.games.map(g => ({ label: g.title, action: () => { state.bugReport.game = g.title; state.bugReport.step = 1; bugStep1(); } })),
+    { label: "← Main Menu", action: showMainMenu }
+  ]);
+}
+
+async function bugStep1() {
+  state.bugReport.step = 1;
+  await botSay(`Got it — <strong>${state.bugReport.game}</strong>. Now please describe the bug in a few sentences. What happened and what did you expect to happen?`, true);
+}
+
+async function bugStep2(description) {
+  state.bugReport.description = description;
+  state.bugReport.step = 2;
+  await botSay("Thanks! Last question — what device and OS are you using? (e.g., iPhone 14, iOS 17 or Samsung S23, Android 14)");
+}
+
+async function bugStep3(device) {
+  state.bugReport.device = device;
+  state.bugReport.step = 3;
+  const r = state.bugReport;
+  const html = `
+    <div class="order-summary">
+      <div class="order-title">🐛 Bug Report Summary</div>
+      <div class="order-item"><strong>Game:</strong> ${r.game}</div>
+      <div class="order-item"><strong>Issue:</strong> ${r.description}</div>
+      <div class="order-item"><strong>Device:</strong> ${r.device}</div>
+      <div class="order-item"><strong>Status:</strong> <em style="color:var(--accent)">Submitted</em></div>
+      <div class="order-item" style="color:var(--text-muted); font-size:11px; margin-top:6px;">Reference #NVS-${Date.now().toString(36).toUpperCase()}</div>
+    </div>`;
+  await botSay(html, true);
+  await botSay("Your report has been logged! Our QA team will investigate. You'll receive an update via email if you're registered. Anything else?");
+  state.context = "main";
+  addButtons([
+    { label: "📋 Known Issues", action: showKnownBugs },
+    { label: "← Main Menu",      action: showMainMenu }
+  ]);
+}
+
+// --- KNOWN BUGS ---
+async function showKnownBugs() {
+  let html = `<strong>Known Issues & Status:</strong><hr class="divider">`;
+  KB.knownBugs.forEach((b, i) => {
+    html += `<div style="margin:6px 0;font-size:12.5px;">🔸 ${b}</div>`;
+  });
+  await botSay(html, true);
+  await botSay("If your issue isn't listed, feel free to submit a bug report!");
+  addButtons([
+    { label: "🐛 Report a Bug", action: startBugReport },
+    { label: "← Main Menu",      action: showMainMenu }
+  ]);
+}
+
+// --- CONTACT ---
+async function showContact() {
+  state.context = "contact";
+  const s = KB.studio;
+  const html = `
+    <div class="item-card">
+      <div class="item-title">${s.name}</div>
+      <div class="item-desc">${s.mission}</div>
+      <hr class="divider">
+      <div class="item-meta">
+        📧 Email: ${s.email}<br>
+        🌐 Web: ${s.website}<br>
+        💬 Telegram: ${s.social.telegram}<br>
+        🎯 Discord: ${s.social.discord}<br>
+        🐦 Twitter: ${s.social.twitter}<br><br>
+        📍 ${s.location}<br>
+        🕐 ${s.hours}
+      </div>
+    </div>`;
+  await botSay(html, true);
+  addButtons([{ label: "← Main Menu", action: showMainMenu }]);
+}
+
+// ============================================================
+//  AI-STYLE KEYWORD MATCHING  (simulates RAG retrieval)
+// ============================================================
+function findBestAnswer(text) {
+  const t = text.toLowerCase();
+
+  // Check FAQ matches
+  let bestScore = 0, bestFAQ = -1;
+  KB.faq.forEach((f, i) => {
+    const words = f.q.toLowerCase().split(/\s+/);
+    let score = 0;
+    words.forEach(w => { if (w.length > 3 && t.includes(w)) score++; });
+    if (score > bestScore) { bestScore = score; bestFAQ = i; }
+  });
+  if (bestScore >= 2) return { type: "faq", index: bestFAQ };
+
+  // Game mentions
+  for (const g of KB.games) {
+    if (t.includes(g.title.toLowerCase()) || t.includes(g.id.replace("_", " "))) {
+      return { type: "game", id: g.id };
+    }
+  }
+
+  // Keyword intents
+  if (/bug|crash|error|freeze|glitch|broken|stuck|lag/.test(t)) return { type: "intent", action: "bug" };
+  if (/refund|money|pay|purchase|buy|charge/.test(t)) return { type: "faq", index: 1 };
+  if (/account|recover|lost|login|password/.test(t)) return { type: "faq", index: 0 };
+  if (/promo|code|coupon|free|gift/.test(t)) return { type: "faq", index: 3 };
+  if (/controller|gamepad|joystick/.test(t)) return { type: "faq", index: 4 };
+  if (/privacy|data|safe|security|gdpr/.test(t)) return { type: "faq", index: 5 };
+  if (/update|patch|version|new/.test(t)) return { type: "faq", index: 6 };
+  if (/contact|email|support|human|agent|help me|talk/.test(t)) return { type: "intent", action: "contact" };
+  if (/game|play|download|title/.test(t)) return { type: "intent", action: "games" };
+  if (/hours?|open|when|time|schedule/.test(t)) return { type: "intent", action: "hours" };
+  if (/location|where|address|office|find you/.test(t)) return { type: "intent", action: "contact" };
+  if (/hi|hello|hey|yo|sup|greet/.test(t)) return { type: "intent", action: "greet" };
+  if (/thank|bye|goodbye|see ya|later/.test(t)) return { type: "intent", action: "bye" };
+  if (/menu|start|help|option/.test(t)) return { type: "intent", action: "menu" };
+  if (/faq|question/.test(t)) return { type: "intent", action: "faq" };
+  if (/known|issue|status/.test(t)) return { type: "intent", action: "known" };
+
+  return null;
+}
+
+// ============================================================
+//  HANDLE USER INPUT
+// ============================================================
+async function handleSend() {
+  const text = userInput.value.trim();
+  if (!text) return;
+  userInput.value = "";
+  document.querySelectorAll(".quick-replies").forEach(el => el.remove());
+  addMessage(text, "user");
+
+  // Bug report flow
+  if (state.context === "bug_report") {
+    if (state.bugReport.step === 1) { await bugStep2(text); return; }
+    if (state.bugReport.step === 2) { await bugStep3(text); return; }
+  }
+
+  // AI-style matching
+  const match = findBestAnswer(text);
+  if (match) {
+    switch (match.type) {
+      case "faq":
+        await answerFAQ(match.index);
+        return;
+      case "game":
+        await showGameDetail(match.id);
+        return;
+      case "intent":
+        if (match.action === "bug") { await startBugReport(); return; }
+        if (match.action === "contact") { await showContact(); return; }
+        if (match.action === "games") { await showGames(); return; }
+        if (match.action === "faq") { await showFAQList(); return; }
+        if (match.action === "known") { await showKnownBugs(); return; }
+        if (match.action === "hours") {
+          await botSay(`<strong>Support Hours:</strong> ${KB.studio.hours}`, true);
+          addButtons([{ label: "← Main Menu", action: showMainMenu }]);
+          return;
+        }
+        if (match.action === "greet") {
+          await botSay("Hey! Great to see you. How can I help?");
+          showMainMenu();
+          return;
+        }
+        if (match.action === "bye") {
+          await botSay("Thanks for chatting! If you need anything else, I'm always here. Have a great day! 👋", true);
+          return;
+        }
+        if (match.action === "menu") { showMainMenu(); return; }
+        break;
+    }
+  }
+
+  // Fallback
+  await botSay("I'm not sure I understood that. Let me show you what I can help with!");
+  showMainMenu();
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+window.addEventListener("DOMContentLoaded", () => { setTimeout(greet, 500); });
+</script>
+</body>
+</html>
